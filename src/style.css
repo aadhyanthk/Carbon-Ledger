@@ -1546,3 +1546,40 @@ input[type='range'] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Phones: full-width welcome buttons on narrow screens */
+@media (max-width: 380px) {
+  .welcome-actions .btn {
+    max-width: none;
+  }
+}
+
+/* Touch screens: 44px targets, and 16px fields so iOS does not zoom on focus */
+@media (pointer: coarse) {
+  .btn,
+  .btn-sm,
+  .tab-btn,
+  .period-btn {
+    min-height: 44px;
+  }
+  .btn-delete,
+  .ai-send-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -12px 0;
+  }
+  input[type='range'] {
+    height: 44px;
+  }
+  .text-input,
+  .ai-input {
+    font-size: 16px;
+  }
+}

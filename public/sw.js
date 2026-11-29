@@ -3,7 +3,7 @@
  * Caches app shell for offline-first experience.
  */
 
-const CACHE_NAME = 'carbon-ledger-v2';
+const CACHE_NAME = 'carbon-ledger-v3';
 
 // Assets to pre-cache on install
 const SHELL_ASSETS = [

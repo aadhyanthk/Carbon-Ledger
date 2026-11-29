@@ -223,6 +223,8 @@ export function init() {
   // Handle keyboard events for accessibility
   content.addEventListener('keydown', async (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
+      // Only intercept on custom buttons, so typing in the textarea still works.
+      if (!e.target.closest('.category-card, .preset-item')) return;
       e.preventDefault();
       
       const catCard = e.target.closest('.category-card');
