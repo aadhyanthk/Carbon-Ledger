@@ -11,8 +11,8 @@ export async function shareStatsCard(
 
   // Background
   const gradient = ctx.createLinearGradient(0, 0, 600, 400);
-  gradient.addColorStop(0, '#15803d'); // green-700
-  gradient.addColorStop(1, '#166534'); // green-800
+  gradient.addColorStop(0, '#1f6b45');
+  gradient.addColorStop(1, '#1f6b45');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 600, 400);
 
@@ -28,34 +28,34 @@ export async function shareStatsCard(
   ctx.shadowColor = 'transparent'; // reset
 
   // Title
-  ctx.fillStyle = '#16a34a';
-  ctx.font = 'bold 36px "Outfit", sans-serif';
+  ctx.fillStyle = '#1f6b45';
+  ctx.font = 'bold 36px "Schibsted Grotesk", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('CarbonLedger', 300, 100);
 
   // Period
   ctx.fillStyle = '#6b7280';
-  ctx.font = '20px "Inter", sans-serif';
+  ctx.font = '20px "Schibsted Grotesk", sans-serif';
   ctx.fillText(periodLabel, 300, 140);
 
   // Total
   ctx.fillStyle = '#1a2e05';
-  ctx.font = 'bold 72px "Outfit", sans-serif';
+  ctx.font = 'bold 72px "Schibsted Grotesk", sans-serif';
   ctx.fillText(totalKg.toFixed(1) + ' kg', 300, 230);
 
   ctx.fillStyle = '#6b7280';
-  ctx.font = '18px "Inter", sans-serif';
+  ctx.font = '18px "Schibsted Grotesk", sans-serif';
   ctx.fillText('Total Emissions', 300, 260);
 
   // Message
   ctx.fillStyle = isOverBudget ? '#ef4444' : '#22c55e';
-  ctx.font = 'bold 24px "Inter", sans-serif';
-  const msg = isOverBudget ? 'Over Budget 🚨' : 'Under Budget 🌱';
+  ctx.font = 'bold 24px "Schibsted Grotesk", sans-serif';
+  const msg = isOverBudget ? 'Over budget' : 'Under budget';
   ctx.fillText(msg, 300, 310);
 
   // Footer
   ctx.fillStyle = '#9ca3af';
-  ctx.font = '14px "Inter", sans-serif';
+  ctx.font = '14px "Schibsted Grotesk", sans-serif';
   ctx.fillText('Join me in tracking my carbon footprint!', 300, 340);
 
   // Download

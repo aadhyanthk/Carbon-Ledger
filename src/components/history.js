@@ -2,7 +2,8 @@
  * CarbonLedger — Activity History
  */
 import { getTodayActivities, deleteActivity } from '../services/storage.js';
-import { CATEGORY_ICONS } from '../services/carbon-data.js';
+import { escapeHtml } from '../utils/sanitize.js';
+import { icon, categoryIcon } from '../utils/icons.js';
 
 /**
  * Render the activity history page.
@@ -13,37 +14,35 @@ export async function render() {
 
   return `
     <div class="page-header">
-      <button id="btn-history-back" class="back-btn" aria-label="Go back to Dashboard">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      <button type="button" id="btn-history-back" class="back-btn" aria-label="Go back">
+        ${icon('back', 18)}
       </button>
-      <h1>Today's Activity</h1>
+      <h1>Today's activity</h1>
     </div>
 
-    <div class="history-wrap fade-in" style="padding: 16px;">
+    <div class="history-wrap page-body fade-in">
       ${
         activities.length === 0
           ? `
-        <div class="empty-state text-center mt-24">
-          <div style="font-size:3rem; margin-bottom:12px;">🍃</div>
-          <p class="text-muted">No activities logged today.</p>
+        <div class="empty-state">
+          <div class="tile">${icon('leaf')}</div>
+          <p>No activities logged today.</p>
         </div>
       `
           : `
-        <div class="card">
+        <div class="list">
           <ul class="activity-list">
             ${activities
               .map(
                 (a) => `
               <li class="activity-item" id="act-${a.id}">
-                <div class="activity-icon">${CATEGORY_ICONS[a.category] || '📊'}</div>
-                <div style="flex:1;">
-                  <div class="activity-label">${a.label}</div>
+                <div class="tile">${categoryIcon(a.category, 18)}</div>
+                <div class="activity-main">
+                  <div class="activity-label">${escapeHtml(a.label)}</div>
                   <div class="activity-time">${new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
-                <div class="activity-co2">+${a.kgCO2.toFixed(1)}</div>
-                <button class="btn-delete" data-id="${a.id}" aria-label="Delete Activity" style="background:transparent; border:none; cursor:pointer; padding:8px; color:var(--red-400);">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
+                <div class="activity-co2">${a.kgCO2.toFixed(1)} kg</div>
+                <button type="button" class="btn-delete" data-id="${escapeHtml(a.id)}" aria-label="Delete Activity">${icon('trash', 18)}</button>
               </li>
             `
               )

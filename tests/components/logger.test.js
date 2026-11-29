@@ -20,6 +20,6 @@ describe('Logger Component', () => {
     expect(html).toContain('Smart Log');
     expect(html).toContain('Car ride');
     expect(html).toContain('+5 kg');
-    expect(html).toContain('🚗');
+    expect(html).toContain('data-icon="car"');
   });
 });

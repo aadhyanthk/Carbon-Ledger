@@ -9,8 +9,9 @@ import {
   getStreak,
   getGoals,
 } from '../services/storage.js';
-import { getDailyBudget, CATEGORY_ICONS } from '../services/carbon-data.js';
+import { getDailyBudget } from '../services/carbon-data.js';
 import { escapeHtml } from '../utils/sanitize.js';
+import { icon, categoryIcon } from '../utils/icons.js';
 
 let profile, budget, todayTotal, streak, goals;
 
@@ -38,18 +39,59 @@ function calculateHealthScore(pctUsed, currentStreak, completedGoals) {
 }
 
 /**
- * @returns {string}
+ * Plain-language reading of the forest, so the colour change is explained.
+ * @param {number} health 0 to 1
  */
-function renderForestHeader() {
+function forestState(health) {
+  if (health >= 0.7) {
+    return { label: 'Thriving', tone: '', note: 'Your forest is green and lively.' };
+  }
+  if (health >= 0.35) {
+    return { label: 'Under pressure', tone: 'warn', note: 'Colours fade as you use up your budget.' };
+  }
+  return { label: 'Struggling', tone: 'danger', note: 'Lower-carbon days help it recover.' };
+}
+
+/** @returns {number} Forest health from 0 to 1 */
+function currentHealth() {
+  const pctUsed = Math.min((todayTotal / budget) * 100, 100);
+  const completedGoals = goals.filter((g) => g.completed).length;
+  return calculateHealthScore(pctUsed, streak.current, completedGoals);
+}
+
+/** @returns {string} */
+function renderHeader() {
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
   return `
-    <div class="forest-container">
-      <canvas id="forest-canvas" role="img" aria-label="Living forest visualization reflecting your carbon health"></canvas>
-      <div id="btn-settings-nav" style="position: absolute; top: 20px; left: 20px; z-index: 10; cursor:pointer;" role="button" tabindex="0" aria-label="Settings">
-        <div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; background:rgba(255,255,255,0.2); backdrop-filter:blur(4px); border-radius:50%; color:white; font-size:1.5rem; text-shadow: 0 1px 2px rgba(0,0,0,0.3); border:1.5px solid rgba(255,255,255,0.4);">
-          ${profile.avatar || '🌍'}
-        </div>
+    <header class="dash-header">
+      <div>
+        <div class="dash-date">${today}</div>
+        <h1>Overview</h1>
       </div>
-    </div>
+      <button type="button" id="btn-settings-nav" class="icon-btn avatar-btn" aria-label="Settings">
+        ${escapeHtml(profile.avatar || '🌍')}
+      </button>
+    </header>
+  `;
+}
+
+/** @returns {string} */
+function renderForest() {
+  const state = forestState(currentHealth());
+  return `
+    <section class="card forest-card">
+      <div class="forest-container">
+        <canvas id="forest-canvas" role="img" aria-label="Living forest visualization reflecting your carbon health: ${state.label}"></canvas>
+      </div>
+      <div class="forest-caption">
+        <span class="forest-state ${state.tone}">${state.label}</span>
+        <span>${state.note}</span>
+      </div>
+    </section>
   `;
 }
 
@@ -59,8 +101,13 @@ function renderForestHeader() {
  * @returns {string}
  */
 function renderBudgetCard(pctUsed, barClass) {
+  const diff = budget - todayTotal;
+  const remaining =
+    diff >= 0
+      ? `${diff.toFixed(1)} kg left today`
+      : `${Math.abs(diff).toFixed(1)} kg over budget`;
   return `
-    <div class="card budget-card">
+    <section class="card budget-card">
       <div class="section-title">Today's Budget</div>
       <div class="budget-numbers">
         <div class="budget-used">${todayTotal.toFixed(1)} <span>kg</span></div>
@@ -69,29 +116,27 @@ function renderBudgetCard(pctUsed, barClass) {
       <div class="budget-bar-wrap">
         <div class="${barClass}" style="width: ${pctUsed}%"></div>
       </div>
-    </div>
+      <div class="budget-foot">
+        <span class="budget-remaining">${remaining}</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-fab-log">${icon('plus', 16)} Log activity</button>
+      </div>
+    </section>
   `;
 }
 
-/**
- * @returns {string}
- */
+/** @returns {string} */
 function renderStreakCard() {
   return `
-    <div class="card" style="padding: 12px 20px;">
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="section-title" style="margin:0;">Current Streak</div>
-          <button class="btn btn-ghost btn-sm mt-8" id="btn-share-impact" style="padding: 4px 8px; font-size: 0.75rem;" aria-label="Share your carbon impact streak">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;margin-right:4px;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            Share impact
-          </button>
-        </div>
-        <div class="streak-badge" aria-live="polite">
-          ${streak.current} ${streak.current > 0 ? '🔥' : '🧊'}
-        </div>
+    <section class="card streak-row">
+      <div class="tile positive">${icon(streak.current > 0 ? 'flame' : 'snow')}</div>
+      <div class="streak-main">
+        <div class="section-title">Current streak</div>
+        <div class="streak-badge" aria-live="polite">${streak.current} <small>${streak.current === 1 ? 'day' : 'days'}</small></div>
       </div>
-    </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-share-impact" aria-label="Share your carbon impact streak">
+        ${icon('share', 15)} Share
+      </button>
+    </section>
   `;
 }
 
@@ -102,8 +147,8 @@ function renderStreakCard() {
 function renderActivityCard(activities) {
   const content =
     activities.length === 0
-      ? `<div class="empty-state" style="padding: 20px 0;">
-          <span class="empty-icon" style="font-size:2rem;">🍃</span>
+      ? `<div class="empty-state">
+          <div class="tile">${icon('leaf')}</div>
           <p>No activity logged yet today.</p>
          </div>`
       : `<ul class="activity-list">
@@ -112,7 +157,7 @@ function renderActivityCard(activities) {
             .map(
               (a) => `
             <li class="activity-item">
-              <div class="activity-icon" aria-hidden="true">${escapeHtml(CATEGORY_ICONS[a.category] || '🌱')}</div>
+              <div class="tile">${categoryIcon(a.category, 18)}</div>
               <div class="activity-label">${escapeHtml(a.label)}</div>
               <div class="activity-co2">${a.kgCO2.toFixed(1)} kg</div>
             </li>
@@ -122,38 +167,34 @@ function renderActivityCard(activities) {
          </ul>`;
 
   return `
-    <div class="card">
-      <div class="flex items-center justify-between mb-12">
-        <div class="section-title" style="margin:0;">Today's Activity</div>
-        <a href="#/history" class="text-green font-outfit fw-semibold" style="text-decoration:none;font-size:0.875rem;" aria-label="See all activities">See all</a>
+    <section class="card">
+      <div class="card-head">
+        <div class="section-title">Today's activity</div>
+        <a href="#/history" class="link" aria-label="See all activities">See all</a>
       </div>
       ${content}
-    </div>
+    </section>
   `;
 }
 
-/**
- * @returns {string}
- */
+/** @returns {string} */
 function renderQuickScenarios() {
   const annual = Math.round(budget * 365);
+  const slider = ([id, iconName, label, valId, initial, max, saving, aria]) => `
+      <div class="sim-slider-wrap">
+        <label for="${id}" class="sim-slider-label"><span>${icon(iconName, 16)} ${label}</span><span class="sim-val" id="${valId}">${initial}</span></label>
+        <input type="range" id="${id}" min="0" max="${max}" value="0" data-saving="${saving}" aria-label="${aria}">
+      </div>`;
+  const sliders = [
+    ['sim-transit', 'bike', 'Transit or bike', 'val-transit', '0 days/wk', 7, 3.84, 'Transit or bike days per week'],
+    ['sim-meat', 'leaf', 'Meat-free', 'val-meat', '0 days/wk', 7, 5.23, 'Meat-free days per week'],
+    ['sim-thermo', 'snow', 'Lower thermostat', 'val-thermo', '0°C', 5, 0.86, 'Degrees to lower thermostat'],
+  ];
   return `
-    <div class="card mb-24">
-      <div class="section-title">Quick Scenarios</div>
-      <p class="text-muted" style="font-size:0.875rem; margin-bottom:16px;">Move sliders to see impact on your annual footprint.</p>
-
-      <div class="sim-slider-wrap">
-        <label for="sim-transit" class="sim-slider-label"><span>🚲 Transit / bike</span><span class="sim-val" id="val-transit">0 days/wk</span></label>
-        <input type="range" id="sim-transit" min="0" max="7" value="0" data-saving="3.84" aria-label="Transit or bike days per week">
-      </div>
-      <div class="sim-slider-wrap">
-        <label for="sim-meat" class="sim-slider-label"><span>🥗 Meat-free</span><span class="sim-val" id="val-meat">0 days/wk</span></label>
-        <input type="range" id="sim-meat" min="0" max="7" value="0" data-saving="5.23" aria-label="Meat-free days per week">
-      </div>
-      <div class="sim-slider-wrap mb-16">
-        <label for="sim-thermo" class="sim-slider-label"><span>❄️ Lower temp</span><span class="sim-val" id="val-thermo">0°C</span></label>
-        <input type="range" id="sim-thermo" min="0" max="5" value="0" data-saving="0.86" aria-label="Degrees to lower thermostat">
-      </div>
+    <section class="card">
+      <div class="section-title">What would change your year?</div>
+      <p class="hint mb-16">Move the sliders to project your annual footprint.</p>
+      ${sliders.map(slider).join('')}
 
       <div class="sim-comparison">
         <div class="sim-row">
@@ -169,31 +210,27 @@ function renderQuickScenarios() {
       </div>
 
       <div class="equivalents-row">
-        <div class="equivalent-chip" aria-label="Trees planted equivalent"><span class="eq-icon" aria-hidden="true">🌳</span><span class="eq-val" id="eq-trees">0</span><span class="eq-label">trees planted</span></div>
-        <div class="equivalent-chip" aria-label="Flights offset equivalent"><span class="eq-icon" aria-hidden="true">✈️</span><span class="eq-val" id="eq-flights">0</span><span class="eq-label">flights offset</span></div>
+        <div class="equivalent-chip" aria-label="Trees planted equivalent"><span class="eq-val" id="eq-trees">0</span><span class="eq-label">trees planted</span></div>
+        <div class="equivalent-chip" aria-label="Flights offset equivalent"><span class="eq-val" id="eq-flights">0</span><span class="eq-label">flights offset</span></div>
       </div>
-    </div>
+    </section>
   `;
 }
 
-/**
- * @returns {string}
- */
+/** @returns {string} */
 function renderAskAI() {
   return `
-    <div class="card mb-24">
-      <div class="section-title">Ask AI Anything</div>
-      <p class="text-muted mb-12" style="font-size:0.875rem;">Type any scenario to see its impact.</p>
+    <section class="card">
+      <div class="section-title">Ask about a scenario</div>
+      <p class="hint mb-16">Describe a change and AI will estimate its impact.</p>
       <div class="ai-input-wrap">
         <label for="whatif-text" class="sr-only">Ask AI anything about your carbon footprint</label>
-        <textarea id="whatif-text" class="ai-input" placeholder="What if I installed solar panels?" rows="2"></textarea>
-        <button class="ai-send-btn" id="whatif-submit" aria-label="Calculate Scenario">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
+        <textarea id="whatif-text" class="text-input" placeholder="What if I installed solar panels?" rows="2"></textarea>
+        <button type="button" class="ai-send-btn" id="whatif-submit" aria-label="Calculate Scenario">${icon('arrow', 18)}</button>
       </div>
       <div id="whatif-loading" class="hidden mt-16 text-center text-muted" aria-live="polite"><div class="spinner"></div><div class="mt-8">Calculating impact...</div></div>
       <div id="whatif-result" class="mt-16" aria-live="polite"></div>
-    </div>
+    </section>
   `;
 }
 
@@ -211,22 +248,29 @@ export async function render() {
 
   budget = getDailyBudget(profile);
   const pctUsed = Math.min((todayTotal / budget) * 100, 100);
-  const barClass = getBarClass(pctUsed);
+  // Uncapped, so that going over budget turns the bar red.
+  const barClass = getBarClass((todayTotal / budget) * 100);
   const activities = await getTodayActivities();
 
   return `
     <div class="dashboard-wrap page-enter">
-      ${renderForestHeader()}
-      ${renderBudgetCard(pctUsed, barClass)}
-      <div class="dashboard-content">
-        ${renderStreakCard()}
-        ${renderActivityCard(activities)}
-        ${renderQuickScenarios()}
-        ${renderAskAI()}
+      ${renderHeader()}
+      <div class="columns">
+        <div class="stack forest-column">
+          ${renderForest()}
+        </div>
+        <div class="stack">
+          ${renderBudgetCard(pctUsed, barClass)}
+          ${renderStreakCard()}
+        </div>
+        <div class="stack">
+          ${renderActivityCard(activities)}
+          ${renderAskAI()}
+        </div>
+        <div class="stack">
+          ${renderQuickScenarios()}
+        </div>
       </div>
-      <button id="btn-fab-log" class="fab" aria-label="Log new activity" tabindex="0">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
     </div>
   `;
 }
@@ -237,10 +281,7 @@ export async function render() {
 export function init() {
   const canvas = document.getElementById('forest-canvas');
   if (canvas) {
-    const pctUsed = Math.min((todayTotal / budget) * 100, 100);
-    const completedGoals = goals.filter((g) => g.completed).length;
-    const healthScore = calculateHealthScore(pctUsed, streak.current, completedGoals);
-    initForest(canvas, healthScore, streak.current);
+    initForest(canvas, currentHealth(), streak.current);
   }
 
   initSimulator();
@@ -254,14 +295,7 @@ export function init() {
 function initNavigation() {
   const settingsBtn = document.getElementById('btn-settings-nav');
   if (settingsBtn) {
-    const navToSettings = () => window.carbonNavigate('/settings');
-    settingsBtn.addEventListener('click', navToSettings);
-    settingsBtn.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        navToSettings();
-      }
-    });
+    settingsBtn.addEventListener('click', () => window.carbonNavigate('/settings'));
   }
 
   const logBtn = document.getElementById('btn-fab-log');
@@ -373,14 +407,12 @@ function initAIAskFeature() {
       const isPositive = res.annualSavingKg > 0;
       resultDiv.innerHTML = `
         <div class="ai-result-card" style="align-items:flex-start;">
-          <div class="activity-icon" style="background: ${isPositive ? 'var(--green-100)' : '#fee2e2'}" aria-hidden="true">${isPositive ? '🌿' : '⚠️'}</div>
+          <div class="tile ${isPositive ? 'positive' : 'negative'}">${icon(isPositive ? 'leaf' : 'alert', 18)}</div>
           <div class="ai-res-info">
-            <p style="font-size:0.9rem; margin-bottom:8px;">${escapeHtml(res.summary)}</p>
-            <div class="flex items-center gap-12 mt-8">
-              <span style="font-family:'Outfit'; font-weight:700; color:${isPositive ? 'var(--green-700)' : 'var(--red-500)'}">
-                ${isPositive ? '-' : '+'}${escapeHtml(Math.abs(res.annualSavingKg))} kg/yr
-              </span>
-              <span style="font-size:0.8rem; color:var(--text-muted)">${escapeHtml(res.equivalent)}</span>
+            <p>${escapeHtml(res.summary)}</p>
+            <div class="mt-8">
+              <strong>${isPositive ? '-' : '+'}${escapeHtml(Math.abs(res.annualSavingKg))} kg/yr</strong>
+              <span class="hint">${escapeHtml(res.equivalent)}</span>
             </div>
           </div>
         </div>

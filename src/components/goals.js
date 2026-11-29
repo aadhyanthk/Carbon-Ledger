@@ -13,6 +13,7 @@ import {
   getStreak,
 } from '../services/storage.js';
 import { escapeHtml } from '../utils/sanitize.js';
+import { icon, iconFor } from '../utils/icons.js';
 
 /** @type {import('../services/storage.js').Goal[]} */
 let goals = [];
@@ -37,18 +38,18 @@ export async function render() {
 
   return `
     <div class="page-header">
-      <button id="btn-goals-back" class="back-btn" aria-label="Go back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      <button type="button" id="btn-goals-back" class="back-btn tab-only" aria-label="Go back">
+        ${icon('back', 18)}
       </button>
       <h1>Goals</h1>
     </div>
 
-    <div class="goals-wrap fade-in">
+    <div class="goals-wrap page-body fade-in">
       ${
         activeGoals.length > 0
           ? `
-        <div class="section-title">Active Challenges</div>
-        ${activeGoals.map(renderActiveGoal).join('')}
+        <div class="section-title">Active challenges</div>
+        <div class="stack">${activeGoals.map(renderActiveGoal).join('')}</div>
       `
           : ''
       }
@@ -56,8 +57,8 @@ export async function render() {
       ${
         availablePacks.length > 0
           ? `
-        <div class="section-title mt-24">Available Challenges</div>
-        ${availablePacks.map(renderAvailablePack).join('')}
+        <div class="section-title mt-24">Available challenges</div>
+        <div class="stack">${availablePacks.map(renderAvailablePack).join('')}</div>
       `
           : ''
       }
@@ -66,11 +67,11 @@ export async function render() {
         completedGoals.length > 0
           ? `
         <div class="section-title mt-24">Completed</div>
-        ${completedGoals
+        <div class="stack">${completedGoals
           .map(
             (g) => `
-          <div class="challenge-card" style="opacity:0.7">
-            <span style="font-size:1.5rem; margin-right:12px;" aria-hidden="true">✅</span>
+          <div class="challenge-card">
+            <span class="tile positive">${icon('check', 18)}</span>
             <div>
               <div class="challenge-title">${escapeHtml(g.title)}</div>
               <div class="challenge-meta">Saved ${g.totalSavingKg} kg CO₂</div>
@@ -79,7 +80,7 @@ export async function render() {
           </div>
         `
           )
-          .join('')}
+          .join('')}</div>
       `
           : ''
       }
@@ -113,14 +114,14 @@ function renderActiveGoal(goal) {
           <circle class="progress-ring-fill" stroke-width="4" fill="transparent" r="${radius}" cx="25" cy="25" 
                   stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
         </svg>
-        <div style="position:absolute; margin-top:-35px; margin-left:14px; font-size:1rem;" aria-hidden="true">${pack.emoji}</div>
+        ${iconFor(pack.id)}
       </div>
       
       <div class="challenge-info">
         <div class="challenge-title">${escapeHtml(goal.title)}</div>
         <div class="challenge-meta">${completed} / ${total} days completed</div>
         
-        <ul class="checklist mt-12">
+        <ul class="checklist">
           ${pack.items
             .map((item, i) => {
               const isDone = goal.completedItems.includes(item.id);
@@ -137,7 +138,7 @@ function renderActiveGoal(goal) {
             .join('')}
         </ul>
         
-        ${pct === 100 ? `<button class="btn btn-primary btn-sm mt-12 btn-claim" data-goal="${goal.id}">Claim Reward</button>` : ''}
+        ${pct === 100 ? `<button class="btn btn-primary btn-sm mt-16 btn-claim" data-goal="${goal.id}">Claim Reward</button>` : ''}
       </div>
     </div>
   `;
@@ -151,15 +152,13 @@ function renderActiveGoal(goal) {
 function renderAvailablePack(pack) {
   return `
     <div class="challenge-card pack-card" data-pack="${pack.id}" role="button" tabindex="0" aria-label="Start ${pack.title}">
-      <div style="font-size:2rem; margin-right:12px;" aria-hidden="true">${pack.emoji}</div>
+      <span class="tile">${iconFor(pack.id)}</span>
       <div class="challenge-info">
         <div class="challenge-title">${escapeHtml(pack.title)}</div>
         <div class="challenge-meta">${escapeHtml(pack.description)}</div>
         <div class="challenge-savings">Saves ~${pack.totalSavingKg} kg CO₂</div>
       </div>
-      <div style="align-self:center; color:var(--green-600);">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-      </div>
+      <div class="text-green">${icon('plus')}</div>
     </div>
   `;
 }

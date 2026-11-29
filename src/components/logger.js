@@ -3,7 +3,6 @@
  */
 import {
   PRESETS,
-  CATEGORY_ICONS,
   getDailyBudget,
 } from '../services/carbon-data.js';
 import {
@@ -15,6 +14,7 @@ import {
 import { parseActivity } from '../services/gemini.js';
 import { escapeHtml } from '../utils/sanitize.js';
 import { playSound } from '../utils/audio.js';
+import { icon, categoryIcon, iconFor } from '../utils/icons.js';
 
 let currentTab = 'quick'; // 'quick' | 'smart'
 let selectedCategory = 'transport'; // for quick log
@@ -24,17 +24,17 @@ let selectedCategory = 'transport'; // for quick log
  */
 function renderQuickLog() {
   const cats = [
-    { id: 'transport', icon: '🚗', name: 'Transport' },
-    { id: 'food', icon: '🍔', name: 'Food' },
-    { id: 'energy', icon: '⚡', name: 'Energy' },
-    { id: 'shopping', icon: '🛒', name: 'Shopping' },
+    { id: 'transport', name: 'Transport' },
+    { id: 'food', name: 'Food' },
+    { id: 'energy', name: 'Energy' },
+    { id: 'shopping', name: 'Shopping' },
   ];
 
   const categoryGrid = cats
     .map(
       (c) => `
     <div class="category-card ${selectedCategory === c.id ? 'active' : ''}" data-cat="${c.id}" role="button" tabindex="0" aria-label="${c.name} Category">
-      <span class="cat-icon" aria-hidden="true">${c.icon}</span>
+      ${categoryIcon(c.id)}
       <span class="cat-name">${c.name}</span>
     </div>
   `
@@ -45,7 +45,7 @@ function renderQuickLog() {
     .map(
       (p) => `
     <div class="preset-item" data-id="${p.id}" data-label="${p.label}" data-co2="${p.kgCO2}" role="button" tabindex="0" aria-label="Log ${p.label}">
-      <span class="preset-icon" aria-hidden="true">${p.icon}</span>
+      ${iconFor(p.id, 18)}
       <span class="preset-label">${p.label}</span>
       <span class="preset-co2">+${p.kgCO2} kg</span>
     </div>
@@ -57,8 +57,8 @@ function renderQuickLog() {
     <div class="category-grid">
       ${categoryGrid}
     </div>
-    <div class="section-title">Presets</div>
-    <div class="preset-list">
+    <div class="section-title">Tap to log</div>
+    <div class="preset-list list">
       ${presetList}
     </div>
   `;
@@ -71,12 +71,12 @@ function renderSmartLog() {
   return `
     <div class="ai-input-wrap">
       <label for="ai-text" class="sr-only">Describe your activity to parse with AI</label>
-      <textarea id="ai-text" class="ai-input" placeholder="e.g., I drove 15km to work and had a beef burger for lunch..." rows="3"></textarea>
+      <textarea id="ai-text" class="text-input" placeholder="e.g., I drove 15km to work and had a beef burger for lunch..." rows="3"></textarea>
       <button class="ai-send-btn" id="ai-submit" aria-label="Parse with AI">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        ${icon('arrow', 18)}
       </button>
     </div>
-    
+    <p class="hint mt-8">AI estimates each activity. You confirm before anything is saved.</p>
     <div id="ai-loading" class="hidden mt-16 text-center text-muted" aria-live="polite">
       <div class="spinner"></div>
       <div class="mt-8">Analyzing your day...</div>
@@ -93,16 +93,16 @@ function renderSmartLog() {
 export async function render() {
   return `
     <div class="page-header">
-      <button id="btn-logger-back" class="back-btn" aria-label="Go back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      <button type="button" id="btn-logger-back" class="back-btn tab-only" aria-label="Go back">
+        ${icon('back', 18)}
       </button>
-      <h1>Log Activity</h1>
+      <h1>Log activity</h1>
     </div>
 
-    <div class="logger-wrap fade-in">
-      <div class="tab-bar">
+    <div class="logger-wrap page-body fade-in">
+      <div class="tab-bar segmented">
         <button class="tab-btn ${currentTab === 'quick' ? 'active' : ''}" data-tab="quick">Quick Log</button>
-        <button class="tab-btn ${currentTab === 'smart' ? 'active' : ''}" data-tab="smart">Smart Log ✨</button>
+        <button class="tab-btn ${currentTab === 'smart' ? 'active' : ''}" data-tab="smart">Smart Log</button>
       </div>
 
       <div id="logger-content">
@@ -174,14 +174,14 @@ async function handleSmartLogSubmit() {
       .map(
         (res, i) => `
       <div class="ai-result-card" id="ai-res-${i}">
-        <div class="activity-icon" aria-hidden="true">${escapeHtml(CATEGORY_ICONS[res.category] || '🌱')}</div>
+        <div class="tile">${categoryIcon(res.category, 18)}</div>
         <div class="ai-res-info">
           <div class="ai-res-label">${escapeHtml(res.label)}</div>
           <div class="ai-res-co2">+${escapeHtml(res.kgCO2)} kg CO₂</div>
         </div>
         <div class="ai-result-actions">
-          <button class="ai-result-btn confirm" data-idx="${i}" data-cat="${escapeHtml(res.category)}" data-lbl="${escapeHtml(res.label)}" data-co2="${escapeHtml(res.kgCO2)}" aria-label="Confirm">✓</button>
-          <button class="ai-result-btn reject" data-idx="${i}" aria-label="Reject">✗</button>
+          <button class="ai-result-btn confirm" data-idx="${i}" data-cat="${escapeHtml(res.category)}" data-lbl="${escapeHtml(res.label)}" data-co2="${escapeHtml(res.kgCO2)}" aria-label="Confirm">${icon('check', 17)}</button>
+          <button class="ai-result-btn reject" data-idx="${i}" aria-label="Reject">${icon('close', 17)}</button>
         </div>
       </div>
     `

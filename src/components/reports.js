@@ -2,7 +2,7 @@
  * CarbonLedger — Reports Component
  */
 import { getActivities, getProfile } from '../services/storage.js';
-import { getDailyBudget, CATEGORY_ICONS } from '../services/carbon-data.js';
+import { getDailyBudget } from '../services/carbon-data.js';
 import { getInsight } from '../services/gemini.js';
 import {
   Chart,
@@ -31,6 +31,7 @@ Chart.register(
   Filler
 );
 import { escapeHtml } from '../utils/sanitize.js';
+import { icon, categoryIcon } from '../utils/icons.js';
 
 let donutChart = null;
 let lineChart = null;
@@ -43,14 +44,14 @@ let currentPeriod = 'week'; // 'week', 'month', 'all'
 export async function render() {
   return `
     <div class="page-header">
-      <button id="btn-reports-back" class="back-btn" aria-label="Go back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      <button type="button" id="btn-reports-back" class="back-btn tab-only" aria-label="Go back">
+        ${icon('back', 18)}
       </button>
       <h1>Reports</h1>
     </div>
 
-    <div class="reports-wrap fade-in">
-      <div class="period-selector">
+    <div class="reports-wrap page-body fade-in">
+      <div class="period-selector segmented">
         <button class="period-btn active" data-period="week">This Week</button>
         <button class="period-btn" data-period="month">This Month</button>
         <button class="period-btn" data-period="all">All Time</button>
@@ -60,28 +61,30 @@ export async function render() {
         <!-- Gemini insight goes here -->
       </div>
 
-      <div class="card chart-card mb-24">
-        <div class="section-title">Category Breakdown</div>
+      <div class="columns chart-columns mb-16">
+      <div class="card chart-card">
+        <div class="section-title">By category</div>
         <div class="chart-wrap">
           <canvas id="donut-chart" role="img" aria-label="Donut chart showing carbon emissions by category"></canvas>
         </div>
       </div>
 
-      <div class="card chart-card mb-24">
-        <div class="section-title">Daily Trend</div>
+      <div class="card chart-card">
+        <div class="section-title">Daily trend vs. budget</div>
         <div class="chart-wrap">
           <canvas id="line-chart" role="img" aria-label="Line chart showing daily carbon emissions trend"></canvas>
         </div>
       </div>
 
-      <div class="section-title">Carbon Statement</div>
-      <div class="statement-card mb-24" id="carbon-statement">
+      </div>
+
+      <div class="statement-card mb-16" id="carbon-statement">
         <!-- Rendered by JS -->
       </div>
       
-      <div class="flex gap-12 mb-24" style="flex-direction: column; margin-top: 32px;">
-        <button class="btn btn-primary btn-full" id="btn-share">Share my stats 📸</button>
-        <button class="btn btn-secondary btn-full" id="btn-export">Export Data (JSON)</button>
+      <div class="actions-row">
+        <button class="btn btn-primary" id="btn-share">${icon('share', 17)} Share my stats</button>
+        <button class="btn btn-secondary" id="btn-export">${icon('download', 17)} Export data (JSON)</button>
       </div>
     </div>
   `;
@@ -240,7 +243,7 @@ async function loadDataAndRender() {
 
     insightContainer.innerHTML = `
       <div class="ai-insight-card fade-in" aria-live="polite">
-        <h3>✨ AI Insight</h3>
+        <h3>AI insight</h3>
         <p>${escapeHtml(insightText)}</p>
       </div>
     `;
@@ -250,41 +253,51 @@ async function loadDataAndRender() {
 }
 
 /**
+ * Read design tokens so charts match the active theme.
+ * @returns {(name: string) => string}
+ */
+function themeColors() {
+  const style = getComputedStyle(document.documentElement);
+  return (name) => style.getPropertyValue(name).trim();
+}
+
+/**
  * Render the doughnut chart for categories.
  * @param {Record<string, number>} catTotals - Category totals map.
  */
 function renderDonutChart(catTotals) {
   const ctx = document.getElementById('donut-chart');
+  if (!ctx) return;
   if (donutChart) donutChart.destroy();
+  donutChart = null;
+  const colorFor = themeColors();
 
   const labels = Object.keys(catTotals);
   const data = Object.values(catTotals);
 
+  ctx.hidden = data.length === 0;
+  ctx.parentElement.querySelector('.empty-state')?.remove();
   if (data.length === 0) {
-    ctx.parentElement.innerHTML =
-      '<div class="empty-state"><p>No data for this period</p></div>';
+    ctx.parentElement.insertAdjacentHTML(
+      'beforeend',
+      '<div class="empty-state"><p>No data for this period</p></div>'
+    );
     return;
   }
 
-  // Use design system colors
-  const colors = [
-    '#22c55e',
-    '#fbbf24',
-    '#f87171',
-    '#d97706',
-    '#16a34a',
-    '#86efac',
-  ];
+  // Colour follows the category, not its position in the data
+  const colors = labels.map((c) => colorFor(`--chart-${c}`) || colorFor('--chart-other'));
 
   donutChart = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels,
+      labels: labels.map((l) => l.charAt(0).toUpperCase() + l.slice(1)),
       datasets: [
         {
           data,
           backgroundColor: colors,
-          borderWidth: 0,
+          borderColor: colorFor('--surface'),
+          borderWidth: 2,
         },
       ],
     },
@@ -292,7 +305,14 @@ function renderDonutChart(catTotals) {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: 'right', labels: { font: { family: 'Inter' } } },
+        legend: {
+          position: 'right',
+          labels: {
+            color: colorFor('--text-2'),
+            usePointStyle: true,
+            font: { family: 'Schibsted Grotesk' },
+          },
+        },
       },
       cutout: '70%',
     },
@@ -309,6 +329,8 @@ function renderLineChart(dailyTotals, dailyBudget) {
   if (!wrap) return;
 
   if (lineChart) lineChart.destroy();
+  lineChart = null;
+  const colorFor = themeColors();
   if (!document.getElementById('line-chart')) {
     wrap.innerHTML =
       '<canvas id="line-chart" role="img" aria-label="Line chart showing daily carbon emissions trend"></canvas>';
@@ -328,17 +350,17 @@ function renderLineChart(dailyTotals, dailyBudget) {
         {
           label: 'kg CO₂',
           data,
-          borderColor: '#16a34a',
-          backgroundColor: 'rgba(34, 197, 94, 0.1)',
+          borderColor: colorFor('--accent'),
+          backgroundColor: colorFor('--accent-soft'),
           fill: true,
-          tension: 0.4,
+          tension: 0.25,
           borderWidth: 2,
           pointRadius: 3,
         },
         {
           label: 'Budget',
           data: labels.map(() => dailyBudget),
-          borderColor: '#f87171',
+          borderColor: colorFor('--danger'),
           borderDash: [5, 5],
           fill: false,
           pointRadius: 0,
@@ -350,8 +372,16 @@ function renderLineChart(dailyTotals, dailyBudget) {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
-        x: { grid: { display: false } },
+        y: {
+          beginAtZero: true,
+          grid: { color: colorFor('--border') },
+          ticks: { color: colorFor('--text-muted') },
+          border: { display: false },
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: colorFor('--text-muted') },
+        },
       },
       plugins: { legend: { display: false } },
     },
@@ -377,17 +407,17 @@ function renderStatement(activities, totalKg, periodBudget) {
 
   container.innerHTML = `
     <div class="statement-header">
-      <h3>Carbon Statement</h3>
+      <h3>Carbon statement</h3>
       <p>${currentPeriod === 'week' ? 'Past 7 Days' : currentPeriod === 'month' ? 'Past 30 Days' : 'All Time'}</p>
       
       <div class="statement-total">
         <div>
-          <div class="lbl">Total Emissions</div>
+          <div class="lbl">Total emissions</div>
           <div class="val">${totalKg.toFixed(1)} kg</div>
         </div>
         <div style="text-align:right;">
-          <div class="lbl">Budget Target</div>
-          <div class="val" style="font-size:1.25rem; color: ${isOver ? '#fca5a5' : '#bbf7d0'}">${periodBudget.toFixed(1)} kg</div>
+          <div class="lbl">Budget ${isOver ? '(exceeded)' : '(within)'}</div>
+          <div class="val ${isOver ? 'over' : 'under'}">${periodBudget.toFixed(1)} kg</div>
         </div>
       </div>
     </div>
@@ -397,12 +427,12 @@ function renderStatement(activities, totalKg, periodBudget) {
         .map(
           (a) => `
         <div class="statement-row">
-          <div class="stmt-icon">${CATEGORY_ICONS[a.category] || '📊'}</div>
+          <div class="tile">${categoryIcon(a.category, 18)}</div>
           <div class="stmt-info">
             <div class="stmt-label">${escapeHtml(a.label)}</div>
             <div class="stmt-date">${new Date(a.timestamp).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
           </div>
-          <div class="stmt-co2">${a.kgCO2.toFixed(1)}</div>
+          <div class="stmt-co2">${a.kgCO2.toFixed(1)} kg</div>
         </div>
       `
         )

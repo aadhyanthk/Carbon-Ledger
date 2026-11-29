@@ -4,8 +4,8 @@
   "description": "Track your carbon footprint like a bank statement. Budget it. Spend it wisely. Watch your world grow.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f0fdf4",
-  "theme_color": "#166534",
+  "background_color": "#f6f6f2",
+  "theme_color": "#1f6b45",
   "orientation": "portrait-primary",
   "categories": ["lifestyle", "health", "finance"],
   "icons": [

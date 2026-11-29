@@ -10,60 +10,61 @@ import {
 import { fireConfetti } from '../utils/confetti.js';
 import { playSound } from '../utils/audio.js';
 import { escapeHtml } from '../utils/sanitize.js';
+import { icon } from '../utils/icons.js';
 
 // Pre-defined achievements
 const BADGES = [
   {
     id: 'first_log',
-    icon: '🌱',
+    icon: 'sprout',
     name: 'First Log',
     desc: 'Log your very first carbon activity.',
   },
   {
     id: 'streak_3',
-    icon: '🔥',
+    icon: 'flame',
     name: '3-Day Streak',
     desc: 'Stay under budget for 3 days in a row.',
   },
   {
     id: 'streak_7',
-    icon: '☄️',
+    icon: 'bolt',
     name: '7-Day Streak',
     desc: 'A full week under budget!',
   },
   {
     id: 'streak_30',
-    icon: '🌟',
+    icon: 'star',
     name: '30-Day Streak',
     desc: 'A full month under budget.',
   },
   {
     id: 'budget_master',
-    icon: '🎯',
+    icon: 'target',
     name: 'Budget Master',
     desc: 'Finish a week exactly on budget.',
   },
   {
     id: 'ton_saved',
-    icon: '🐘',
+    icon: 'recycle',
     name: '1 Ton Saved',
     desc: 'Accumulate 1,000 kg of CO₂ savings.',
   },
   {
     id: 'green_warrior',
-    icon: '⚔️',
+    icon: 'shield',
     name: 'Green Warrior',
     desc: 'Complete 3 challenge packs.',
   },
   {
     id: 'forest_guard',
-    icon: '🦌',
+    icon: 'paw',
     name: 'Forest Guardian',
     desc: 'Unlock all forest animals.',
   },
   {
     id: 'lucky_draw',
-    icon: '🎫',
+    icon: 'ticket',
     name: 'Lucky Winner',
     desc: 'Win a reward from the daily lottery.',
   },
@@ -86,55 +87,59 @@ export async function render() {
 
   return `
     <div class="page-header">
-      <button id="btn-streaks-back" class="back-btn" aria-label="Go back">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      <button type="button" id="btn-streaks-back" class="back-btn tab-only" aria-label="Go back">
+        ${icon('back', 18)}
       </button>
       <h1>Achievements</h1>
     </div>
 
-    <div class="achievements-wrap fade-in">
-      
-      <div class="card mb-24 text-center">
-        <div class="section-title">Current Streak</div>
-        <div style="font-size:4rem; margin: 10px 0;">${streak.current > 0 ? '🔥' : '🧊'}</div>
-        <h2>${streak.current} Days</h2>
-        <p class="text-muted mt-8">Longest streak: ${streak.longest} days</p>
-        
-        <div class="mt-16 flex justify-between items-center highlight-box">
-          <div class="flex items-center gap-8">
-            <span>❄️</span>
-            <span style="font-weight:600; font-size:0.875rem;">Streak Freezes</span>
-          </div>
-          <div style="font-weight:700;">${streak.freezes}</div>
+    <div class="achievements-wrap page-body stack fade-in">
+
+      <div class="card stat-grid">
+        <div>
+          <div class="hint">Current streak</div>
+          <div class="stat-value">${streak.current}</div>
+          <div class="hint">days</div>
+        </div>
+        <div>
+          <div class="hint">Longest streak</div>
+          <div class="stat-value">${streak.longest}</div>
+          <div class="hint">days</div>
+        </div>
+        <div>
+          <div class="hint">Streak freezes</div>
+          <div class="stat-value">${streak.freezes}</div>
+          <div class="hint">available</div>
         </div>
       </div>
 
-      <div class="card mb-24">
-        <div class="flex items-center justify-between mb-16">
-          <div class="section-title" style="margin:0;">Daily Lottery</div>
-          <div style="font-weight:700; color:var(--green-700);">🎟️ x${tickets.count}</div>
+      <div class="card">
+        <div class="card-head">
+          <div class="section-title">Daily lottery</div>
+          <span class="hint">${tickets.count} ${tickets.count === 1 ? 'ticket' : 'tickets'}</span>
         </div>
-        <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom: 16px;">
-          Earn 1 green ticket every day you stay under budget. Spend them for a chance to win streak freezes!
+        <p class="hint mb-16">
+          Earn 1 green ticket every day you stay under budget. Spend them for a chance to win streak freezes.
         </p>
-        <button class="btn btn-secondary btn-full" id="btn-lottery" ${tickets.count === 0 ? 'disabled' : ''}>
-          ${tickets.count === 0 ? 'No tickets yet' : 'Spin the Lottery (1 Ticket)'}
+        <button type="button" class="btn btn-secondary btn-full" id="btn-lottery" ${tickets.count === 0 ? 'disabled' : ''}>
+          ${tickets.count === 0 ? 'No tickets yet' : 'Spin the lottery (1 ticket)'}
         </button>
       </div>
 
-      <div class="section-title">Trophy Wall</div>
-      <div class="badge-grid mt-16">
-        ${BADGES.map((badge) => {
-          const isUnlocked = achievements.includes(badge.id);
-          return `
-            <div class="badge-card ${isUnlocked ? '' : 'locked'}">
-              <span class="badge-icon">${badge.icon}</span>
-              <div class="badge-name">${escapeHtml(badge.name)}</div>
-              <div class="badge-desc">${escapeHtml(badge.desc)}</div>
-              ${!isUnlocked ? '<div style="font-size:0.8rem; margin-top:8px;">🔒</div>' : ''}
-            </div>
-          `;
-        }).join('')}
+      <div>
+        <div class="section-title">Trophy wall</div>
+        <div class="badge-grid">
+          ${BADGES.map((badge) => {
+            const isUnlocked = achievements.includes(badge.id);
+            return `
+              <div class="badge-card ${isUnlocked ? '' : 'locked'}">
+                <div class="tile ${isUnlocked ? 'positive' : ''}">${icon(isUnlocked ? badge.icon : 'lock')}</div>
+                <div class="badge-name">${escapeHtml(badge.name)}<span class="sr-only">${isUnlocked ? ' (unlocked)' : ' (locked)'}</span></div>
+                <div class="badge-desc">${escapeHtml(badge.desc)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
 
     </div>
@@ -153,28 +158,28 @@ async function checkAchievements(streak, activities, unlockedList) {
       if (await unlockAchievement('first_log')) {
         playSound('fanfare');
         fireConfetti();
-        window.showToast('Achievement Unlocked: First Log! 🌱', 'success');
+        window.showToast('Achievement Unlocked: First Log', 'success');
       }
     }
     if (streak.current >= 3 && !unlockedList.includes('streak_3')) {
       if (await unlockAchievement('streak_3')) {
         playSound('fanfare');
         fireConfetti();
-        window.showToast('Achievement Unlocked: 3-Day Streak! 🔥', 'success');
+        window.showToast('Achievement Unlocked: 3-Day Streak', 'success');
       }
     }
     if (streak.current >= 7 && !unlockedList.includes('streak_7')) {
       if (await unlockAchievement('streak_7')) {
         playSound('fanfare');
         fireConfetti();
-        window.showToast('Achievement Unlocked: 7-Day Streak! ☄️', 'success');
+        window.showToast('Achievement Unlocked: 7-Day Streak', 'success');
       }
     }
     if (streak.current >= 30 && !unlockedList.includes('streak_30')) {
       if (await unlockAchievement('streak_30')) {
         playSound('fanfare');
         fireConfetti();
-        window.showToast('Achievement Unlocked: 30-Day Streak! 🌟', 'success');
+        window.showToast('Achievement Unlocked: 30-Day Streak', 'success');
       }
     }
   });
@@ -200,7 +205,7 @@ export function init() {
       if (success) {
         // Lottery spin visual
         btnLottery.disabled = true;
-        btnLottery.textContent = 'Spinning... 🎰';
+        btnLottery.textContent = 'Spinning…';
         playSound('spin');
 
         setTimeout(async () => {
@@ -211,7 +216,7 @@ export function init() {
             await setStreak(streak);
             playSound('fanfare');
             fireConfetti();
-            window.showToast('🎉 You won a Streak Freeze! ❄️', 'success');
+            window.showToast('You won a streak freeze!', 'success');
             await unlockAchievement('lucky_draw');
           } else {
             window.showToast('No luck this time! Try again tomorrow.', 'info');

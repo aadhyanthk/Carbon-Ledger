@@ -7,6 +7,7 @@ import {
   COUNTRY_BASELINES,
 } from '../services/carbon-data.js';
 import { setProfile } from '../services/storage.js';
+import { iconFor } from '../utils/icons.js';
 
 let currentStep = 0;
 let answers = {};
@@ -23,6 +24,7 @@ export async function render() {
 
   return `
     <div class="onboarding-wrap">
+      <div class="brand"><img src="/favicon.svg" alt="" />CarbonLedger</div>
       <div class="onboarding-header">
         <div class="onboarding-progress" id="ob-progress" aria-label="Onboarding Progress">
           ${ONBOARDING_QUESTIONS.map((_, i) => `<div class="progress-dot ${i === 0 ? 'active' : ''}" data-step="${i}" aria-hidden="true"></div>`).join('')}
@@ -43,7 +45,7 @@ export async function render() {
 function renderStep(index) {
   const q = ONBOARDING_QUESTIONS[index];
   return `
-    <span class="step-emoji" aria-hidden="true">${q.emoji}</span>
+    <p class="hint">Question ${index + 1} of ${ONBOARDING_QUESTIONS.length}</p>
     <h2>${q.title}</h2>
     <p>${q.subtitle}</p>
     <div class="option-grid" role="radiogroup" aria-label="${q.title}">
@@ -51,9 +53,11 @@ function renderStep(index) {
         .map(
           (opt) => `
         <div class="option-card" data-id="${opt.id}" data-step="${index}" role="radio" tabindex="0" aria-checked="false" aria-label="${opt.label}: ${opt.description}">
-          <span class="option-icon" aria-hidden="true">${opt.icon}</span>
-          <span class="option-label">${opt.label}</span>
-          <span class="option-value">${opt.description}</span>
+          <span class="tile">${iconFor(opt.id)}</span>
+          <span class="option-text">
+            <span class="option-label">${opt.label}</span>
+            <span class="option-value">${opt.description}</span>
+          </span>
         </div>
       `
         )
@@ -82,19 +86,19 @@ function renderResults() {
         
         <div class="comparison-row">
           <div class="cmp-label">You</div>
-          <div class="comparison-bar"><div class="comparison-bar-fill" style="width: ${Math.min((baseline / 50) * 100, 100)}%; background: var(--green-600)"></div></div>
+          <div class="comparison-bar"><div class="comparison-bar-fill" style="width: ${Math.min((baseline / 50) * 100, 100)}%; background: var(--accent)"></div></div>
           <div class="cmp-val">${baseline.toFixed(1)}</div>
         </div>
         
         <div class="comparison-row">
           <div class="cmp-label">Global Avg</div>
-          <div class="comparison-bar"><div class="comparison-bar-fill" style="width: ${Math.min((COUNTRY_BASELINES.global / 50) * 100, 100)}%; background: var(--text-muted)"></div></div>
+          <div class="comparison-bar"><div class="comparison-bar-fill" style="width: ${Math.min((COUNTRY_BASELINES.global / 50) * 100, 100)}%; background: var(--border-strong)"></div></div>
           <div class="cmp-val">${COUNTRY_BASELINES.global.toFixed(1)}</div>
         </div>
         
         <div class="comparison-row">
           <div class="cmp-label">US Avg</div>
-          <div class="comparison-bar"><div class="comparison-bar-fill" style="width: ${Math.min((COUNTRY_BASELINES.us / 50) * 100, 100)}%; background: var(--text-muted)"></div></div>
+          <div class="comparison-bar"><div class="comparison-bar-fill" style="width: ${Math.min((COUNTRY_BASELINES.us / 50) * 100, 100)}%; background: var(--border-strong)"></div></div>
           <div class="cmp-val">${COUNTRY_BASELINES.us.toFixed(1)}</div>
         </div>
       </div>
@@ -116,7 +120,7 @@ function renderGoals() {
 
       <div class="goal-cards" role="radiogroup" aria-label="Carbon reduction targets">
         <div class="goal-card" data-pct="5" role="radio" tabindex="0" aria-checked="false" aria-label="5% reduction, casual">
-          <span class="goal-icon" aria-hidden="true">🌱</span>
+          
           <div class="goal-info">
             <h4>Casual</h4>
             <p>Easy start, small changes</p>
@@ -125,7 +129,7 @@ function renderGoals() {
         </div>
         
         <div class="goal-card" data-pct="15" role="radio" tabindex="0" aria-checked="false" aria-label="15% reduction, committed">
-          <span class="goal-icon" aria-hidden="true">🌿</span>
+          
           <div class="goal-info">
             <h4>Committed</h4>
             <p>Noticeable impact</p>
@@ -134,7 +138,7 @@ function renderGoals() {
         </div>
         
         <div class="goal-card" data-pct="30" role="radio" tabindex="0" aria-checked="false" aria-label="30% reduction, hardcore">
-          <span class="goal-icon" aria-hidden="true">🌳</span>
+          
           <div class="goal-info">
             <h4>Hardcore</h4>
             <p>Major lifestyle shifts</p>

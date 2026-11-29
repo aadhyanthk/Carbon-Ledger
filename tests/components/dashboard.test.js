@@ -26,7 +26,8 @@ describe('Dashboard Component', () => {
     expect(html).toContain('Target: <strong>15.0 kg</strong>');
     expect(html).toContain('Bus');
     expect(html).toContain('2.5 kg');
-    expect(html).toContain('3 🔥');
+    expect(html).toContain('3 <small>days</small>');
+    expect(html).toContain('data-icon="flame"');
   });
 
   it('handles empty profile gracefully', async () => {

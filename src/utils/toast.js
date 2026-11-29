@@ -2,6 +2,7 @@
  * Toast notification utility
  */
 import { escapeHtml } from './sanitize.js';
+import { icon } from './icons.js';
 
 /**
  * Show a toast notification
@@ -17,8 +18,9 @@ export function showToast(message, type = 'success', duration = 3000) {
   toast.className = `toast ${type}`;
   toast.setAttribute('role', 'status');
 
-  const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
-  toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
+  const name =
+    type === 'success' ? 'check' : type === 'error' ? 'alert' : 'info';
+  toast.innerHTML = `${icon(name, 18)}<span>${escapeHtml(message)}</span>`;
 
   container.appendChild(toast);
 
